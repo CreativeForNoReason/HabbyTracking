@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ProgressBar } from '../components/ProgressBar'
+import { isScaledFirstPeriod } from '../core/firstPeriod'
 import { formatMinutes, GOLD, HABIT_COLOURS } from '../core/habit'
 import { formatClock, formatStatus, progress, sessionDurationMs } from '../core/progress'
 import { db, finishSession, getHabit, sessionsForHabit, startSession } from '../db/db'
@@ -17,7 +18,7 @@ export function HabitScreen() {
   const now = useNow(running !== undefined)
   const [busy, setBusy] = useState(false)
 
-  const p = habit && sessions ? progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, sessions, now }) : null
+  const p = habit && sessions ? progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, sessions, now }) : null
   const celebrating = useCelebration(p ? p.completed : null, running !== undefined)
 
   if (habit === null || sessions === undefined) return <div className="screen" />
@@ -66,10 +67,16 @@ export function HabitScreen() {
           <ProgressBar progress={p} colour={colour} label={`${habit.name} Progress`} large />
           <div className="period-progress-text">
             <span>
-              {formatMinutes(Math.floor(p.recordedMs / 60_000))} of {formatMinutes(habit.targetMinutes)} {PER_PERIOD[habit.frequency]}
+              {formatMinutes(Math.floor(p.recordedMs / 60_000))} of {formatMinutes(p.targetMs / 60_000)} {PER_PERIOD[habit.frequency]}
             </span>
             <span style={{ color: p.completed ? GOLD : undefined }}>{formatStatus(p)}</span>
           </div>
+          {isScaledFirstPeriod(habit, p.period) && (
+            <p className="first-period-note">
+              Your first {habit.frequency === 'weekly' ? 'week' : 'month'}: the Target is scaled to the days left. The full{' '}
+              {formatMinutes(habit.targetMinutes)} starts next {habit.frequency === 'weekly' ? 'week' : 'month'}.
+            </p>
+          )}
         </div>
 
         <button

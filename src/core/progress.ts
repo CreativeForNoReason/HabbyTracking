@@ -1,4 +1,5 @@
 import type { Frequency } from './frequency'
+import { targetForPeriod } from './firstPeriod'
 import { formatMinutes } from './habit'
 import { isInPeriod, periodContaining, type Period } from './period'
 
@@ -13,6 +14,8 @@ export interface SessionTimes {
 export interface ProgressInput {
   targetMinutes: number
   frequency: Frequency
+  /** When the Habit was created, so its First Period can use a scaled Target. */
+  createdAt?: Date
   sessions: readonly SessionTimes[]
   now: Date
 }
@@ -39,7 +42,7 @@ export function sessionDurationMs(session: SessionTimes, now: Date): number {
  * (so it doesn't drop to zero at midnight); otherwise the Period containing `now`.
  * Each Session counts wholly towards the Period containing its start.
  */
-export function progress({ targetMinutes, frequency, sessions, now }: ProgressInput): Progress {
+export function progress({ targetMinutes, frequency, createdAt, sessions, now }: ProgressInput): Progress {
   const runningSession = sessions.find((s) => s.end === null)
   const period = periodContaining(frequency, runningSession ? runningSession.start : now)
 
@@ -47,7 +50,8 @@ export function progress({ targetMinutes, frequency, sessions, now }: ProgressIn
     .filter((s) => isInPeriod(period, s.start))
     .reduce((total, s) => total + sessionDurationMs(s, now), 0)
 
-  const targetMs = Math.max(0, targetMinutes) * MS_PER_MINUTE
+  const periodTarget = createdAt ? targetForPeriod({ targetMinutes, frequency, createdAt }, period) : targetMinutes
+  const targetMs = Math.max(0, periodTarget) * MS_PER_MINUTE
   const completed = recordedMs >= targetMs
   return {
     period,

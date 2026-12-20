@@ -105,3 +105,20 @@ describe('Status text', () => {
     expect(formatStatus({ completed: true, timeLeftMs: 0, overtimeMs: 5 * MIN })).toBe('Completed +5 min')
   })
 })
+
+describe('Progress in a First Period', () => {
+  const createdAt = at(2026, 12, 19, 12) // Saturday
+  const weekly = { targetMinutes: 180, frequency: 'weekly' as const, createdAt }
+
+  it('judges the First Period against the scaled Target', () => {
+    const p = progress({ ...weekly, sessions: [session(at(2026, 12, 19, 13), 52)], now: at(2026, 12, 20, 9) })
+    expect(p.targetMs).toBe(52 * MIN)
+    expect(p.completed).toBe(true)
+  })
+
+  it('uses the full Target in the next Period', () => {
+    const p = progress({ ...weekly, sessions: [session(at(2026, 12, 21, 13), 52)], now: at(2026, 12, 21, 15) })
+    expect(p.targetMs).toBe(180 * MIN)
+    expect(p.timeLeftMs).toBe(128 * MIN)
+  })
+})

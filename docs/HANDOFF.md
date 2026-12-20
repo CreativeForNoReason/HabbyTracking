@@ -48,7 +48,7 @@ All were agreed with the user in a grilling session. Don't reopen them without a
 - **First Period:** a weekly or monthly Habit created partway through its Period gets its Target **scaled by
   the days left, counting the day of creation, rounded up to the whole minute**. Daily Habits always use the
   full Target. Examples: weekly 3 h created on Saturday → 2/7 → **52 min**; monthly 10 h created
-  20 January → 12/31 → **3 h 52 min**.
+  20 January → 12/31 → 232.3 → **3 h 53 min** (an earlier version of this example said 3 h 52 min, which rounded down).
 
 ### Periods and timing
 - **Calendar Periods:** a day is midnight to midnight; a week is **Monday to Sunday** (regardless of locale);

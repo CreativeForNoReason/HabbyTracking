@@ -48,7 +48,7 @@ export function MainScreen() {
 }
 
 function HabitRow({ habit, sessions, now }: { habit: Habit; sessions: Session[]; now: Date }) {
-  const p = progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, sessions, now })
+  const p = progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, sessions, now })
   const isRunning = sessions.some((s) => s.end === null)
   return (
     <li>
