@@ -9,7 +9,7 @@ Create a Habit with a Target (say, 30 minutes) and a Frequency (daily, weekly or
 
 ## Status
 
-Early days: you can create Habits, time Sessions with Start / Finish, and watch Progress fill up for the current Period. It turns gold when the Target is reached. Streaks, the History Calendar and Milestones are still to come. Progress is tracked in [Issues](https://github.com/CreativeForNoReason/HabbyTracking/issues).
+Early days: you can create Habits, time Sessions with Start / Finish, and watch Progress fill up for the current Period. It turns gold when the Target is reached. Settings has Export / Import for a backup file. Streaks, the History Calendar and Milestones are still to come. Progress is tracked in [Issues](https://github.com/CreativeForNoReason/HabbyTracking/issues).
 
 ## Develop
 

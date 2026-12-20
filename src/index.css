@@ -473,3 +473,72 @@ input[aria-invalid='true'] {
     animation: none;
   }
 }
+
+.top-bar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-button.plain {
+  background: none;
+  color: var(--muted);
+  font-size: 1.5rem;
+}
+
+.top-bar h1.small-title {
+  font-size: 1.05rem;
+}
+
+.card {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.secondary-button {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--track);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.secondary-button:disabled {
+  opacity: 0.5;
+}
+
+.success {
+  color: #16a34a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .success {
+    color: #4ade80;
+  }
+}
