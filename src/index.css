@@ -726,3 +726,10 @@ input[aria-invalid='true'] {
   margin: 20px auto 0;
   text-align: center;
 }
+
+.field-note {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

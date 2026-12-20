@@ -99,7 +99,18 @@ function isHabit(value: unknown): value is Habit {
     typeof value.colour === 'string' &&
     Object.hasOwn(HABIT_COLOURS, value.colour) &&
     isValidDate(value.createdAt) &&
-    (value.archivedAt === undefined || value.archivedAt === null || isValidDate(value.archivedAt))
+    (value.archivedAt === undefined || value.archivedAt === null || isValidDate(value.archivedAt)) &&
+    (value.targets === undefined || (Array.isArray(value.targets) && value.targets.length > 0 && value.targets.every(isTargetSetting)))
+  )
+}
+
+function isTargetSetting(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isValidDate(value.from) &&
+    Number.isInteger(value.targetMinutes) &&
+    (value.targetMinutes as number) >= 1 &&
+    (FREQUENCIES as readonly unknown[]).includes(value.frequency)
   )
 }
 

@@ -1,5 +1,6 @@
 import type { Frequency } from './frequency'
 import { isValidTarget, maximumTargetMinutes } from './targetLimits'
+import type { TargetSetting } from './targetHistory'
 
 /** The palette a Habit can use. Gold is never offered: it only ever means Completed. */
 export const HABIT_COLOURS = {
@@ -17,6 +18,9 @@ export type HabitColour = keyof typeof HABIT_COLOURS
 
 export const GOLD = '#e5b80b'
 
+/** What the New Habit form starts with. */
+export const BLANK_HABIT: NewHabit = { name: '', targetMinutes: 30, frequency: 'daily', colour: 'blue' }
+
 export interface NewHabit {
   name: string
   targetMinutes: number
@@ -29,6 +33,8 @@ export interface Habit extends NewHabit {
   createdAt: Date
   /** When the Habit was Archived; null or missing while it is on the main list. */
   archivedAt?: Date | null
+  /** Every Target and Frequency it has had, oldest first. Missing until the Target or Frequency is first edited. */
+  targets?: TargetSetting[]
 }
 
 export interface HabitDraft {

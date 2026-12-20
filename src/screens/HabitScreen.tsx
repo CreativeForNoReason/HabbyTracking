@@ -21,8 +21,8 @@ export function HabitScreen() {
   const now = useNow(running !== undefined)
   const [busy, setBusy] = useState(false)
 
-  const p = habit && sessions ? progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, sessions, now }) : null
-  const streak = habit && sessions ? streaks({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, sessions, now }) : null
+  const p = habit && sessions ? progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, targets: habit.targets, sessions, now }) : null
+  const streak = habit && sessions ? streaks({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, targets: habit.targets, sessions, now }) : null
   const celebrating = useCelebration(p ? p.completed : null, running !== undefined)
 
   if (habit === null || sessions === undefined) return <div className="screen" />
@@ -87,7 +87,9 @@ export function HabitScreen() {
           ‹ {archived ? 'Archived' : 'Habits'}
         </Link>
         <h1>{habit.name}</h1>
-        <span className="top-bar-spacer" />
+        <Link to={`/habit/${habitId}/edit`} className="text-button">
+          Edit
+        </Link>
       </header>
 
       <div className="timer-block">
@@ -119,7 +121,7 @@ export function HabitScreen() {
             </div>
             <div>
               <dt>Best Streak</dt>
-              <dd>{formatStreakLength(streak.best, habit.frequency)}</dd>
+              <dd>{formatStreakLength(streak.best, streak.bestFrequency)}</dd>
             </div>
           </dl>
         )}

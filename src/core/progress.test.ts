@@ -122,3 +122,21 @@ describe('Progress in a First Period', () => {
     expect(p.timeLeftMs).toBe(128 * MIN)
   })
 })
+
+describe('Progress after an edit', () => {
+  it('uses the new Target for the current Period, and the old one for a Session still running from before', async () => {
+    const { changeTarget } = await import('./targetHistory')
+    const habit = { targetMinutes: 30, frequency: 'daily' as const, createdAt: at(2026, 12, 1, 8) }
+    const targets = changeTarget(habit, { targetMinutes: 60, frequency: 'daily' }, at(2026, 12, 19, 10))
+    const edited = { ...habit, targetMinutes: 60, targets }
+
+    const today = progress({ ...edited, sessions: [session(at(2026, 12, 19, 9), 40)], now: at(2026, 12, 19, 12) })
+    expect(today.targetMs).toBe(60 * MIN)
+    expect(today.completed).toBe(false)
+    expect(today.timeLeftMs).toBe(20 * MIN)
+
+    const lateLastNight = progress({ ...edited, sessions: [running(at(2026, 12, 18, 23, 50))], now: at(2026, 12, 19, 0, 30) })
+    expect(lateLastNight.targetMs).toBe(30 * MIN)
+    expect(lateLastNight.completed).toBe(true)
+  })
+})

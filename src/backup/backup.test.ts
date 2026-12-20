@@ -73,3 +73,25 @@ describe('Archived Habits in a backup', () => {
     expect(parseBackup(text, 2).ok).toBe(false)
   })
 })
+
+describe('Target history in a backup', () => {
+  const base = { id: 1, name: 'Read', targetMinutes: 45, frequency: 'daily' as const, colour: 'blue' as const, createdAt: new Date(2026, 11, 1) }
+  const targets = [
+    { from: new Date(2026, 11, 1), targetMinutes: 30, frequency: 'daily' as const },
+    { from: new Date(2026, 11, 10), targetMinutes: 45, frequency: 'daily' as const },
+  ]
+
+  it('is kept through Export and Import', async () => {
+    const { parseBackup, serializeBackup } = await import('./backup')
+    const text = serializeBackup({ habits: [{ ...base, targets }], sessions: [] }, { schemaVersion: 2, exportedAt: new Date(2026, 11, 20) })
+    const parsed = parseBackup(text, 2)
+    expect(parsed.ok && parsed.data.habits[0].targets).toEqual(targets)
+  })
+
+  it('is rejected when damaged', async () => {
+    const { parseBackup, serializeBackup } = await import('./backup')
+    const damaged = [{ from: 'soon', targetMinutes: 0, frequency: 'hourly' }] as unknown as typeof targets
+    const text = serializeBackup({ habits: [{ ...base, targets: damaged }], sessions: [] }, { schemaVersion: 2, exportedAt: new Date(2026, 11, 20) })
+    expect(parseBackup(text, 2).ok).toBe(false)
+  })
+})

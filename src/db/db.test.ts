@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HabbyDatabase, addHabit, addSession, archiveHabit, deleteHabit, deleteSession, finishSession, getHabit, getSession, listArchivedHabits, listHabits, restoreHabit, runningSession, sessionsForHabit, startSession, updateSession } from './db'
+import { HabbyDatabase, addHabit, addSession, archiveHabit, deleteHabit, deleteSession, finishSession, getHabit, getSession, listArchivedHabits, listHabits, restoreHabit, runningSession, sessionsForHabit, startSession, updateHabit, updateSession } from './db'
 
 let database: HabbyDatabase
 
@@ -195,5 +195,39 @@ describe('Archive and Delete', () => {
     expect(await sessionsForHabit(database, readId)).toEqual([])
     expect(await runningSession(database)).toBeUndefined()
     expect((await sessionsForHabit(database, runId)).map((s) => s.id)).toEqual([kept])
+  })
+})
+
+describe('Editing a Habit', () => {
+  const day = (d: number, h = 12) => new Date(2026, 11, d, h)
+
+  it('changes the name and colour, keeping the Target history untouched', async () => {
+    database = new HabbyDatabase('test-edit-name')
+    const id = await addHabit(database, read, day(1))
+    await updateHabit(database, id, { ...read, name: 'Read novels', colour: 'purple' }, day(10))
+    const habit = await getHabit(database, id)
+    expect(habit).toMatchObject({ name: 'Read novels', colour: 'purple', targetMinutes: 30 })
+    expect(habit?.targets).toBeUndefined()
+  })
+
+  it('records the old Target when the Target changes', async () => {
+    database = new HabbyDatabase('test-edit-target')
+    const id = await addHabit(database, read, day(1))
+    await updateHabit(database, id, { ...read, targetMinutes: 45 }, day(10))
+    const habit = await getHabit(database, id)
+    expect(habit).toMatchObject({ targetMinutes: 45, frequency: 'daily' })
+    expect(habit?.targets).toEqual([
+      { from: day(1), targetMinutes: 30, frequency: 'daily' },
+      { from: day(10, 0), targetMinutes: 45, frequency: 'daily' },
+    ])
+  })
+
+  it('keeps Sessions when the Frequency changes', async () => {
+    database = new HabbyDatabase('test-edit-frequency')
+    const id = await addHabit(database, read, day(1))
+    await addSession(database, id, day(2, 9), day(2, 10))
+    await updateHabit(database, id, { ...read, targetMinutes: 120, frequency: 'weekly' }, day(10))
+    expect(await sessionsForHabit(database, id)).toHaveLength(1)
+    expect((await getHabit(database, id))?.frequency).toBe('weekly')
   })
 })

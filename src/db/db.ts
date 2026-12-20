@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Habit, NewHabit } from '../core/habit'
+import { changeTarget } from '../core/targetHistory'
 
 /** One stretch of timed work on a Habit. `end` is null while it is running. */
 export interface Session {
@@ -29,6 +30,25 @@ export const db = new HabbyDatabase()
 
 export async function addHabit(database: HabbyDatabase, habit: NewHabit, now: Date): Promise<number> {
   return database.habits.add({ ...habit, createdAt: now } as Habit)
+}
+
+/**
+ * Saves an edited Habit. Name and colour change everywhere; a new Target or Frequency applies from the
+ * current Period on, and the old one is kept for the Periods before it.
+ */
+export async function updateHabit(database: HabbyDatabase, id: number, edited: NewHabit, now: Date): Promise<void> {
+  await database.transaction('rw', database.habits, async () => {
+    const habit = await database.habits.get(id)
+    if (!habit) throw new Error("This Habit doesn't exist.")
+    const targetChanged = habit.targetMinutes !== edited.targetMinutes || habit.frequency !== edited.frequency
+    await database.habits.update(id, {
+      name: edited.name,
+      colour: edited.colour,
+      targetMinutes: edited.targetMinutes,
+      frequency: edited.frequency,
+      ...(targetChanged ? { targets: changeTarget(habit, edited, now) } : {}),
+    })
+  })
 }
 
 /** The Habits on the main list (not Archived), oldest first. */
