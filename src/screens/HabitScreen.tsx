@@ -5,6 +5,7 @@ import { ProgressBar } from '../components/ProgressBar'
 import { isScaledFirstPeriod } from '../core/firstPeriod'
 import { formatMinutes, GOLD, HABIT_COLOURS } from '../core/habit'
 import { formatClock, formatStatus, progress, sessionDurationMs } from '../core/progress'
+import { formatStreakLength, streaks } from '../core/streak'
 import { db, finishSession, getHabit, sessionsForHabit, startSession } from '../db/db'
 import { useNow } from '../hooks/useNow'
 
@@ -19,6 +20,7 @@ export function HabitScreen() {
   const [busy, setBusy] = useState(false)
 
   const p = habit && sessions ? progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, sessions, now }) : null
+  const streak = habit && sessions ? streaks({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, sessions, now }) : null
   const celebrating = useCelebration(p ? p.completed : null, running !== undefined)
 
   if (habit === null || sessions === undefined) return <div className="screen" />
@@ -78,6 +80,19 @@ export function HabitScreen() {
             </p>
           )}
         </div>
+
+        {streak && (
+          <dl className="streak-stats">
+            <div>
+              <dt>Streak</dt>
+              <dd>🔥 {formatStreakLength(streak.streak, habit.frequency)}</dd>
+            </div>
+            <div>
+              <dt>Best Streak</dt>
+              <dd>{formatStreakLength(streak.best, habit.frequency)}</dd>
+            </div>
+          </dl>
+        )}
 
         <button
           type="button"

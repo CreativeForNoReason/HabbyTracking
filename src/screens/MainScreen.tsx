@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ProgressBar } from '../components/ProgressBar'
 import { GOLD, HABIT_COLOURS, type Habit } from '../core/habit'
 import { formatStatus, progress } from '../core/progress'
+import { streaks } from '../core/streak'
 import { allSessions, db, listHabits, type Session } from '../db/db'
 import { useNow } from '../hooks/useNow'
 
@@ -50,6 +51,7 @@ export function MainScreen() {
 function HabitRow({ habit, sessions, now }: { habit: Habit; sessions: Session[]; now: Date }) {
   const p = progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, sessions, now })
   const isRunning = sessions.some((s) => s.end === null)
+  const { streak } = streaks({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, sessions, now })
   return (
     <li>
       <Link to={`/habit/${habit.id}`} className="habit-row">
@@ -58,8 +60,13 @@ function HabitRow({ habit, sessions, now }: { habit: Habit; sessions: Session[];
             {isRunning && <span className="running-dot" aria-label="Running" />}
             {habit.name}
           </span>
-          <span className="habit-left" style={p.completed ? { color: GOLD } : undefined}>
-            {formatStatus(p)}
+          <span className="habit-row-right">
+            <span className="habit-left" style={p.completed ? { color: GOLD } : undefined}>
+              {formatStatus(p)}
+            </span>
+            <span className="streak-badge" aria-label={`Streak ${streak}`}>
+              🔥 {streak}
+            </span>
           </span>
         </div>
         <ProgressBar progress={p} colour={HABIT_COLOURS[habit.colour]} label={`${habit.name} Progress`} />

@@ -163,10 +163,22 @@ a {
   overflow-wrap: anywhere;
 }
 
+.habit-row-right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 10px;
+}
+
 .habit-left {
   flex-shrink: 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.streak-badge {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .progress {
@@ -548,4 +560,31 @@ input[aria-invalid='true'] {
   color: var(--muted);
   font-size: 0.85rem;
   text-align: center;
+}
+
+.streak-stats {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+
+.streak-stats div {
+  flex: 1;
+  max-width: 170px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.streak-stats dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.streak-stats dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  white-space: nowrap;
 }
