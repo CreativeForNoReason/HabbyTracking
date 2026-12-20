@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { HistoryCalendar } from '../components/HistoryCalendar'
 import { ProgressBar } from '../components/ProgressBar'
 import { SessionList } from '../components/SessionList'
 import { isScaledFirstPeriod } from '../core/firstPeriod'
@@ -145,6 +146,12 @@ export function HabitScreen() {
           </button>
         )}
       </div>
+
+      <HistoryCalendar
+        key={habitId}
+        input={{ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, targets: habit.targets, sessions, now }}
+        colour={colour}
+      />
 
       <SessionList habitId={habitId} sessions={sessions} now={now} />
 

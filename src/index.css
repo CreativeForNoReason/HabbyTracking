@@ -733,3 +733,72 @@ input[aria-invalid='true'] {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+.history {
+  margin-top: 40px;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.history-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.history-header .icon-button {
+  border: none;
+  cursor: pointer;
+  font-size: 1.5rem;
+}
+
+.history-header .icon-button:disabled {
+  opacity: 0.25;
+}
+
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.history-weekday {
+  padding-bottom: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.history-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-day.partial {
+  background: color-mix(in srgb, var(--habit-colour) 45%, var(--surface));
+}
+
+.history-day.completed {
+  background: var(--gold);
+  color: #1f1600;
+  font-weight: 600;
+}
+
+.history-day.today {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.history-day.future:not(.completed) {
+  color: var(--muted);
+  opacity: 0.5;
+}
