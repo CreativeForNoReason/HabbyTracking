@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ProgressBar } from '../components/ProgressBar'
+import { SessionList } from '../components/SessionList'
 import { isScaledFirstPeriod } from '../core/firstPeriod'
 import { formatMinutes, GOLD, HABIT_COLOURS } from '../core/habit'
 import { formatClock, formatStatus, progress, sessionDurationMs } from '../core/progress'
@@ -104,6 +105,8 @@ export function HabitScreen() {
           {running ? 'Finish' : 'Start'}
         </button>
       </div>
+
+      <SessionList habitId={habitId} sessions={sessions} now={now} />
 
       {celebrating && (
         <div className="celebration" role="status">

@@ -7,6 +7,7 @@ import { requestPersistentStorage } from './db/db'
 import { MainScreen } from './screens/MainScreen'
 import { HabitScreen } from './screens/HabitScreen'
 import { NewHabitScreen } from './screens/NewHabitScreen'
+import { SessionScreen } from './screens/SessionScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 
 // Hash routing: GitHub Pages has no fallback for single-page apps.
@@ -17,6 +18,7 @@ const router = createHashRouter([
       { path: '/', element: <MainScreen /> },
       { path: '/new', element: <NewHabitScreen /> },
       { path: '/habit/:habitId', element: <HabitScreen /> },
+      { path: '/habit/:habitId/session/:sessionId', element: <SessionScreen /> },
       { path: '/settings', element: <SettingsScreen /> },
     ],
   },

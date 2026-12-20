@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HabbyDatabase, addHabit, finishSession, listHabits, runningSession, sessionsForHabit, startSession } from './db'
+import { HabbyDatabase, addHabit, addSession, deleteSession, finishSession, getSession, listHabits, runningSession, sessionsForHabit, startSession, updateSession } from './db'
 
 let database: HabbyDatabase
 
@@ -77,5 +77,59 @@ describe('Session storage', () => {
     await finishSession(database, id, new Date(2026, 11, 20, 10, 20))
     await finishSession(database, id, new Date(2026, 11, 20, 11))
     expect((await sessionsForHabit(database, habitId))[0].end).toEqual(new Date(2026, 11, 20, 10, 20))
+  })
+})
+
+describe('Fixing time by hand', () => {
+  const at = (h: number, min = 0) => new Date(2026, 11, 20, h, min)
+
+  it('adds a finished Session to a Habit', async () => {
+    database = new HabbyDatabase('test-manual-add')
+    const habitId = await addHabit(database, read, at(8))
+    const id = await addSession(database, habitId, at(9), at(9, 30))
+    expect(await getSession(database, id)).toEqual({ id, habitId, start: at(9), end: at(9, 30) })
+    expect(await runningSession(database)).toBeUndefined()
+  })
+
+  it('adds a Session while another runs, leaving the running one alone', async () => {
+    database = new HabbyDatabase('test-manual-add-running')
+    const habitId = await addHabit(database, read, at(8))
+    const runningId = await startSession(database, habitId, at(14))
+    await addSession(database, habitId, at(9), at(9, 30))
+    expect((await runningSession(database))?.id).toBe(runningId)
+  })
+
+  it('edits a finished Session', async () => {
+    database = new HabbyDatabase('test-manual-edit')
+    const habitId = await addHabit(database, read, at(8))
+    const id = await addSession(database, habitId, at(9), at(9, 30))
+    await updateSession(database, id, at(10), at(10, 45))
+    expect(await getSession(database, id)).toMatchObject({ start: at(10), end: at(10, 45) })
+  })
+
+  it('deletes a finished Session', async () => {
+    database = new HabbyDatabase('test-manual-delete')
+    const habitId = await addHabit(database, read, at(8))
+    const keep = await addSession(database, habitId, at(9), at(9, 30))
+    const gone = await addSession(database, habitId, at(11), at(11, 30))
+    await deleteSession(database, gone)
+    expect((await sessionsForHabit(database, habitId)).map((s) => s.id)).toEqual([keep])
+  })
+
+  it("refuses to edit or delete the running Session", async () => {
+    database = new HabbyDatabase('test-manual-running')
+    const habitId = await addHabit(database, read, at(8))
+    const id = await startSession(database, habitId, at(9))
+    await expect(updateSession(database, id, at(8), at(8, 30))).rejects.toThrow('Finish the Session before changing it.')
+    await expect(deleteSession(database, id)).rejects.toThrow('Finish the Session before changing it.')
+    expect(await getSession(database, id)).toMatchObject({ start: at(9), end: null })
+  })
+
+  it('refuses a Session that ends before it starts', async () => {
+    database = new HabbyDatabase('test-manual-backwards')
+    const habitId = await addHabit(database, read, at(8))
+    await expect(addSession(database, habitId, at(10), at(9))).rejects.toThrow()
+    const id = await addSession(database, habitId, at(9), at(9, 30))
+    await expect(updateSession(database, id, at(10), at(9))).rejects.toThrow()
   })
 })

@@ -67,6 +67,42 @@ export async function startSession(database: HabbyDatabase, habitId: number, now
   })
 }
 
+/** One Session, or undefined if it no longer exists. */
+export async function getSession(database: HabbyDatabase, id: number): Promise<Session | undefined> {
+  return database.sessions.get(id)
+}
+
+const RUNNING_ERROR = 'Finish the Session before changing it.'
+
+function assertInOrder(start: Date, end: Date): void {
+  if (end <= start) throw new Error('A Session must end after it starts.')
+}
+
+/** Adds a finished Session by hand, for time that was not timed. Returns its id. */
+export async function addSession(database: HabbyDatabase, habitId: number, start: Date, end: Date): Promise<number> {
+  assertInOrder(start, end)
+  return database.sessions.add({ habitId, start, end } as Session)
+}
+
+/** Changes a finished Session's times. The running Session can't be changed until it is finished. */
+export async function updateSession(database: HabbyDatabase, id: number, start: Date, end: Date): Promise<void> {
+  assertInOrder(start, end)
+  await database.transaction('rw', database.sessions, async () => {
+    const session = await database.sessions.get(id)
+    if (session?.end === null) throw new Error(RUNNING_ERROR)
+    await database.sessions.update(id, { start, end })
+  })
+}
+
+/** Deletes a finished Session. The running Session can't be deleted until it is finished. */
+export async function deleteSession(database: HabbyDatabase, id: number): Promise<void> {
+  await database.transaction('rw', database.sessions, async () => {
+    const session = await database.sessions.get(id)
+    if (session?.end === null) throw new Error(RUNNING_ERROR)
+    await database.sessions.delete(id)
+  })
+}
+
 /** Finishes a running Session, keeping its time. Does nothing if it has already finished. */
 export async function finishSession(database: HabbyDatabase, sessionId: number, now: Date): Promise<void> {
   await database.sessions.where('id').equals(sessionId).and((s) => s.end === null).modify({ end: now })

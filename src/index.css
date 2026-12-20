@@ -221,7 +221,14 @@ a {
 }
 
 input[type='text'],
-input[type='number'] {
+input[type='number'],
+input[type='date'],
+input[type='time'] {
+  display: block;
+  min-height: 50px;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
   width: 100%;
   padding: 12px 14px;
   border: 2px solid transparent;
@@ -587,4 +594,71 @@ input[aria-invalid='true'] {
   margin: 4px 0 0;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.session-section {
+  margin-top: 40px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.section-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.session-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.session-list li + li {
+  border-top: 1px solid var(--track);
+}
+
+.session-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-row.running {
+  color: var(--muted);
+}
+
+.chevron {
+  margin-left: 6px;
+  color: var(--muted);
+}
+
+.show-all {
+  display: block;
+  margin: 10px auto 0;
+}
+
+.danger-button {
+  display: block;
+  width: 100%;
+  margin-top: 32px;
+  padding: 12px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--danger);
+  font: inherit;
+  font-weight: 600;
 }
