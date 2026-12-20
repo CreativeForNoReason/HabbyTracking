@@ -9,7 +9,22 @@ Create a Habit with a Target (say, 30 minutes) and a Frequency (daily, weekly or
 
 ## Status
 
-Planning is done and nothing is built yet. Progress is tracked in [Issues](https://github.com/CreativeForNoReason/HabbyTracking/issues).
+Early days: you can create Habits and see them listed. Timing Sessions comes next. Progress is tracked in [Issues](https://github.com/CreativeForNoReason/HabbyTracking/issues).
+
+## Develop
+
+Needs Node.js (LTS).
+
+```sh
+npm install
+npm run dev      # local dev server
+npm test         # unit tests (Vitest, in the Europe/Vilnius time zone)
+npm run build    # production build into dist/
+npm run preview  # serve the build, with the service worker
+npm run icons    # regenerate app icons from public/logo.svg
+```
+
+Every push to `main` runs lint, tests and the build, and then deploys to GitHub Pages.
 
 ## Stack
 
