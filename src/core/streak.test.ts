@@ -153,3 +153,14 @@ describe('Best Streak Frequency', () => {
     expect(streaks({ ...daily, sessions: [], now: at(2026, 12, 2, 20) }).bestFrequency).toBe('daily')
   })
 })
+
+describe('Streak runs', () => {
+  it('lists every Streak with the start of its first Period and its length', () => {
+    const r = streaks({ ...daily, sessions: dailyDone(1, 2, 3, 5, 6, 8), now: at(2026, 12, 8, 12) })
+    expect(r.runs).toEqual([
+      { frequency: 'daily', start: at(2026, 12, 1), length: 3 },
+      { frequency: 'daily', start: at(2026, 12, 5), length: 2 },
+      { frequency: 'daily', start: at(2026, 12, 8), length: 1 },
+    ])
+  })
+})

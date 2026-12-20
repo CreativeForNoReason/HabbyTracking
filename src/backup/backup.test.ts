@@ -95,3 +95,19 @@ describe('Target history in a backup', () => {
     expect(parseBackup(text, 2).ok).toBe(false)
   })
 })
+
+describe('Milestones in a backup', () => {
+  const base = { id: 1, name: 'Read', targetMinutes: 30, frequency: 'daily' as const, colour: 'blue' as const, createdAt: new Date(2026, 11, 1) }
+  const milestones = { streaks: [{ periods: 7, frequency: 'daily' as const, from: new Date(2026, 11, 1), to: new Date(2026, 11, 8) }], hours: [10, 50] }
+  const file = (m: unknown) => serializeBackup({ habits: [{ ...base, milestones: m as typeof milestones }], sessions: [] }, { schemaVersion: 2, exportedAt: new Date(2026, 11, 20) })
+
+  it('are kept through Export and Import', () => {
+    const parsed = parseBackup(file(milestones), 2)
+    expect(parsed.ok && parsed.data.habits[0].milestones).toEqual(milestones)
+  })
+
+  it('are rejected when damaged', () => {
+    expect(parseBackup(file({ streaks: [{ periods: 8, frequency: 'daily', from: new Date(2026, 11, 1), to: new Date(2026, 11, 9) }], hours: [] }), 2).ok).toBe(false)
+    expect(parseBackup(file({ streaks: [], hours: [11] }), 2).ok).toBe(false)
+  })
+})

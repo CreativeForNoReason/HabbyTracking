@@ -1,4 +1,5 @@
 import { FREQUENCIES } from '../core/frequency'
+import { STREAK_MILESTONES, TIME_MILESTONES } from '../core/milestones'
 import { HABIT_COLOURS, type Habit } from '../core/habit'
 import type { Session } from '../db/db'
 
@@ -100,7 +101,25 @@ function isHabit(value: unknown): value is Habit {
     Object.hasOwn(HABIT_COLOURS, value.colour) &&
     isValidDate(value.createdAt) &&
     (value.archivedAt === undefined || value.archivedAt === null || isValidDate(value.archivedAt)) &&
-    (value.targets === undefined || (Array.isArray(value.targets) && value.targets.length > 0 && value.targets.every(isTargetSetting)))
+    (value.targets === undefined || (Array.isArray(value.targets) && value.targets.length > 0 && value.targets.every(isTargetSetting))) &&
+    (value.milestones === undefined || isMilestones(value.milestones))
+  )
+}
+
+function isMilestones(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.streaks) &&
+    value.streaks.every(
+      (a) =>
+        isRecord(a) &&
+        (STREAK_MILESTONES as readonly unknown[]).includes(a.periods) &&
+        (FREQUENCIES as readonly unknown[]).includes(a.frequency) &&
+        isValidDate(a.from) &&
+        isValidDate(a.to),
+    ) &&
+    Array.isArray(value.hours) &&
+    value.hours.every((h) => (TIME_MILESTONES as readonly unknown[]).includes(h))
   )
 }
 

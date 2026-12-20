@@ -1,5 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Habit, NewHabit } from '../core/habit'
+import { earnMilestones, newlyEarned, NO_MILESTONES, sameMilestones, type EarnedMilestone } from '../core/milestones'
+import { sessionDurationMs } from '../core/progress'
+import { streaks } from '../core/streak'
 import { changeTarget } from '../core/targetHistory'
 
 /** One stretch of timed work on a Habit. `end` is null while it is running. */
@@ -48,6 +51,26 @@ export async function updateHabit(database: HabbyDatabase, id: number, edited: N
       frequency: edited.frequency,
       ...(targetChanged ? { targets: changeTarget(habit, edited, now) } : {}),
     })
+  })
+}
+
+/**
+ * Stores any Milestones the Habit has earned by `now` and returns the new ones. Earned Milestones are
+ * never taken away, so editing or deleting Sessions later can't lower them.
+ */
+export async function recordMilestones(database: HabbyDatabase, id: number, now: Date): Promise<EarnedMilestone[]> {
+  return database.transaction('rw', database.habits, database.sessions, async () => {
+    const habit = await database.habits.get(id)
+    if (!habit) return []
+    const sessions = await database.sessions.where('habitId').equals(id).toArray()
+    const before = habit.milestones ?? NO_MILESTONES
+    const after = earnMilestones(before, {
+      runs: streaks({ ...habit, sessions, now }).runs,
+      totalMs: sessions.reduce((total, s) => total + sessionDurationMs(s, now), 0),
+    })
+    if (sameMilestones(before, after)) return []
+    await database.habits.update(id, { milestones: after })
+    return newlyEarned(before, after)
   })
 }
 

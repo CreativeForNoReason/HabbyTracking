@@ -1,6 +1,6 @@
 # HabbyTracking
 
-A habit time tracker built as a web app (PWA) that installs on an iPhone Home Screen, hosted on GitHub Pages at https://creativefornoreason.github.io/HabbyTracking/. Nothing is built yet.
+A habit time tracker built as a web app (PWA) that installs on an iPhone Home Screen, hosted on GitHub Pages at https://creativefornoreason.github.io/HabbyTracking/. The planned tickets (#1 to #11) are built.
 
 Before starting any work, read:
 

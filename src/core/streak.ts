@@ -13,6 +13,13 @@ export interface StreakInput {
   now: Date
 }
 
+/** One unbroken Streak: its Frequency, the start of its first Period, and how many Periods it has Completed. */
+export interface StreakRun {
+  frequency: Frequency
+  start: Date
+  length: number
+}
+
 export interface Streaks {
   /** Completed Periods in a row, up to now. */
   streak: number
@@ -20,6 +27,8 @@ export interface Streaks {
   best: number
   /** The Frequency the Best Streak was counted in, which differs from the Habit's after a Frequency change. */
   bestFrequency: Frequency
+  /** Every Streak so far, oldest first, the current one last if it is still going. */
+  runs: StreakRun[]
 }
 
 /**
@@ -43,6 +52,7 @@ export function streaks(input: StreakInput): Streaks {
   let streak = 0
   let best = 0
   let bestFrequency = runs.at(-1)!.frequency
+  const all: StreakRun[] = []
   runs.forEach((run, i) => {
     const isLast = i === runs.length - 1
     const current = periodContaining(run.frequency, now)
@@ -59,15 +69,17 @@ export function streaks(input: StreakInput): Streaks {
 
       const targetMs = Math.max(0, targetMinutesFor(input, period)) * 60_000
       const stillOpen = isLast && (period.start.getTime() === current.start.getTime() || (runningStart !== undefined && isInPeriod(period, runningStart)))
-      if (recordedMs >= targetMs) streak++
-      else if (!stillOpen) streak = 0
+      if (recordedMs >= targetMs) {
+        if (++streak === 1) all.push({ frequency: run.frequency, start: period.start, length: 0 })
+        all.at(-1)!.length = streak
+      } else if (!stillOpen) streak = 0
       if (streak > best || (streak === best && isLast)) {
         best = streak
         bestFrequency = run.frequency
       }
     }
   })
-  return { streak, best, bestFrequency }
+  return { streak, best, bestFrequency, runs: all }
 }
 
 const UNITS: Record<Frequency, [string, string]> = { daily: ['day', 'days'], weekly: ['week', 'weeks'], monthly: ['month', 'months'] }

@@ -1,5 +1,6 @@
 import type { Frequency } from './frequency'
 import { isValidTarget, maximumTargetMinutes } from './targetLimits'
+import type { Milestones } from './milestones'
 import type { TargetSetting } from './targetHistory'
 
 /** The palette a Habit can use. Gold is never offered: it only ever means Completed. */
@@ -35,6 +36,8 @@ export interface Habit extends NewHabit {
   archivedAt?: Date | null
   /** Every Target and Frequency it has had, oldest first. Missing until the Target or Frequency is first edited. */
   targets?: TargetSetting[]
+  /** The Milestones earned so far. Missing until the first one is earned. */
+  milestones?: Milestones
 }
 
 export interface HabitDraft {

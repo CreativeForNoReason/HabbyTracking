@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HabbyDatabase, addHabit, addSession, archiveHabit, deleteHabit, deleteSession, finishSession, getHabit, getSession, listArchivedHabits, listHabits, restoreHabit, runningSession, sessionsForHabit, startSession, updateHabit, updateSession } from './db'
+import { HabbyDatabase, addHabit, addSession, archiveHabit, deleteHabit, deleteSession, finishSession, getHabit, getSession, listArchivedHabits, listHabits, restoreHabit, runningSession, sessionsForHabit, startSession, recordMilestones, updateHabit, updateSession } from './db'
 
 let database: HabbyDatabase
 
@@ -229,5 +229,30 @@ describe('Editing a Habit', () => {
     await updateHabit(database, id, { ...read, targetMinutes: 120, frequency: 'weekly' }, day(10))
     expect(await sessionsForHabit(database, id)).toHaveLength(1)
     expect((await getHabit(database, id))?.frequency).toBe('weekly')
+  })
+})
+
+describe('Milestones', () => {
+  const day = (d: number, h = 12) => new Date(2026, 11, d, h)
+
+  it('stores each Milestone once it is earned, and names the new ones', async () => {
+    database = new HabbyDatabase('test-milestones')
+    const id = await addHabit(database, read, day(1, 8))
+    for (let d = 1; d <= 6; d++) await addSession(database, id, day(d, 9), day(d, 10))
+    expect(await recordMilestones(database, id, day(6, 20))).toEqual([])
+    await addSession(database, id, day(7, 9), day(7, 10))
+    expect(await recordMilestones(database, id, day(7, 20))).toEqual([{ kind: 'streak', periods: 7, count: 1 }])
+    expect(await recordMilestones(database, id, day(7, 21))).toEqual([])
+  })
+
+  it('keeps earned Milestones when Sessions are deleted', async () => {
+    database = new HabbyDatabase('test-milestones-kept')
+    const id = await addHabit(database, read, day(1, 8))
+    for (let d = 1; d <= 7; d++) await addSession(database, id, day(d, 9), day(d, 11))
+    await addSession(database, id, day(7, 12), day(7, 16))
+    await recordMilestones(database, id, day(7, 20))
+    for (const s of await sessionsForHabit(database, id)) await deleteSession(database, s.id)
+    await recordMilestones(database, id, day(7, 21))
+    expect((await getHabit(database, id))?.milestones).toEqual({ streaks: [{ periods: 7, frequency: 'daily', from: day(1, 0), to: day(8, 0) }], hours: [10] })
   })
 })

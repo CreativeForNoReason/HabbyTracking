@@ -2,13 +2,15 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { HistoryCalendar } from '../components/HistoryCalendar'
+import { MilestoneBoard } from '../components/MilestoneBoard'
 import { ProgressBar } from '../components/ProgressBar'
 import { SessionList } from '../components/SessionList'
 import { isScaledFirstPeriod } from '../core/firstPeriod'
 import { formatMinutes, GOLD, HABIT_COLOURS } from '../core/habit'
+import { describeMilestone, earnMilestones, NO_MILESTONES, sameMilestones, type EarnedMilestone } from '../core/milestones'
 import { formatClock, formatStatus, progress, sessionDurationMs } from '../core/progress'
 import { formatStreakLength, streaks } from '../core/streak'
-import { archiveHabit, db, deleteHabit, finishSession, getHabit, restoreHabit, sessionsForHabit, startSession } from '../db/db'
+import { archiveHabit, db, deleteHabit, finishSession, getHabit, recordMilestones, restoreHabit, sessionsForHabit, startSession } from '../db/db'
 import { useNow } from '../hooks/useNow'
 
 const PER_PERIOD = { daily: 'today', weekly: 'this week', monthly: 'this month' } as const
@@ -25,6 +27,12 @@ export function HabitScreen() {
   const p = habit && sessions ? progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, targets: habit.targets, sessions, now }) : null
   const streak = habit && sessions ? streaks({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, createdAt: habit.createdAt, targets: habit.targets, sessions, now }) : null
   const celebrating = useCelebration(p ? p.completed : null, running !== undefined)
+
+  // Milestones are stored as they are earned, so they are never taken away.
+  const stored = habit?.milestones ?? NO_MILESTONES
+  const totalMs = sessions ? sessions.reduce((total, s) => total + sessionDurationMs(s, now), 0) : 0
+  const milestonesDue = !!streak && !sameMilestones(stored, earnMilestones(stored, { runs: streak.runs, totalMs }))
+  const earned = useEarnedMilestones(habitId, milestonesDue)
 
   if (habit === null || sessions === undefined) return <div className="screen" />
   if (habit === undefined || !p) {
@@ -153,6 +161,8 @@ export function HabitScreen() {
         colour={colour}
       />
 
+      <MilestoneBoard milestones={habit.milestones} frequency={habit.frequency} colour={colour} />
+
       <SessionList habitId={habitId} sessions={sessions} now={now} />
 
       <div className="habit-actions">
@@ -166,7 +176,19 @@ export function HabitScreen() {
         </button>
       </div>
 
-      {celebrating && (
+      {earned.length > 0 ? (
+        <div className="celebration milestone-celebration" role="status">
+          <div className="celebration-star" aria-hidden="true">
+            🏅
+          </div>
+          <div>Milestone earned!</div>
+          {earned.map((m) => (
+            <div key={describeMilestone(m, habit.frequency)} className="celebration-detail">
+              {describeMilestone(m, habit.frequency)}
+            </div>
+          ))}
+        </div>
+      ) : celebrating && (
         <div className="celebration" role="status">
           <div className="celebration-star" aria-hidden="true">
             ★
@@ -176,6 +198,26 @@ export function HabitScreen() {
       )}
     </div>
   )
+}
+
+/** Stores newly earned Milestones whenever there are some, and holds them for a moment to celebrate. */
+function useEarnedMilestones(habitId: number, due: boolean): EarnedMilestone[] {
+  const [earned, setEarned] = useState<EarnedMilestone[]>([])
+
+  useEffect(() => {
+    if (!due) return
+    recordMilestones(db, habitId, new Date()).then((fresh) => {
+      if (fresh.length > 0) setEarned(fresh)
+    })
+  }, [habitId, due])
+
+  useEffect(() => {
+    if (earned.length === 0) return
+    const timer = window.setTimeout(() => setEarned([]), 3500)
+    return () => window.clearTimeout(timer)
+  }, [earned])
+
+  return earned
 }
 
 /**

@@ -802,3 +802,76 @@ input[aria-invalid='true'] {
   color: var(--muted);
   opacity: 0.5;
 }
+
+.milestones {
+  margin-top: 32px;
+}
+
+.milestones h2 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 10px 4px 8px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  opacity: 0.45;
+}
+
+.badge .badge-icon {
+  filter: grayscale(1);
+  font-size: 1.2rem;
+}
+
+.badge.earned {
+  background: color-mix(in srgb, var(--habit-colour) 35%, var(--surface));
+  box-shadow: inset 0 0 0 1.5px var(--habit-colour);
+  color: var(--text);
+  opacity: 1;
+}
+
+.badge.earned .badge-icon {
+  filter: none;
+}
+
+.badge-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-unit {
+  font-size: 0.7rem;
+}
+
+.badge-count {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--habit-colour);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.celebration-detail {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
