@@ -417,3 +417,59 @@ input[aria-invalid='true'] {
     animation: none;
   }
 }
+
+/* The running-Session bar, above the iPhone home indicator. */
+.with-running-bar .screen {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
+}
+
+.running-bar {
+  position: fixed;
+  right: calc(env(safe-area-inset-right) + 12px);
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  left: calc(env(safe-area-inset-left) + 12px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 616px;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.running-bar-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.running-bar-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.running-bar-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.running-bar-chevron {
+  color: var(--muted);
+  font-size: 1.4rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running-bar-dot {
+    animation: none;
+  }
+}

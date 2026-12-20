@@ -47,11 +47,22 @@ export async function allSessions(database: HabbyDatabase): Promise<Session[]> {
   return database.sessions.orderBy('start').toArray()
 }
 
-/** Starts a Session on a Habit, unless one is already running on it. Returns the running Session's id. */
+/** The one running Session across all Habits, if any. */
+export async function runningSession(database: HabbyDatabase): Promise<Session | undefined> {
+  return database.sessions.filter((s) => s.end === null).first()
+}
+
+/**
+ * Starts a Session on a Habit. Only one Session runs at a time: a Session running on another Habit
+ * is finished first, keeping its time. If this Habit is already running, nothing changes.
+ * Returns the running Session's id.
+ */
 export async function startSession(database: HabbyDatabase, habitId: number, now: Date): Promise<number> {
   return database.transaction('rw', database.sessions, async () => {
-    const running = (await sessionsForHabit(database, habitId)).find((s) => s.end === null)
-    if (running) return running.id
+    const running = await database.sessions.filter((s) => s.end === null).toArray()
+    const alreadyRunning = running.find((s) => s.habitId === habitId)
+    if (alreadyRunning) return alreadyRunning.id
+    await database.sessions.bulkUpdate(running.map((s) => ({ key: s.id, changes: { end: now } })))
     return database.sessions.add({ habitId, start: now, end: null } as Session)
   })
 }

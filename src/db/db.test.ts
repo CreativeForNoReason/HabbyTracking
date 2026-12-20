@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HabbyDatabase, addHabit, finishSession, listHabits, sessionsForHabit, startSession } from './db'
+import { HabbyDatabase, addHabit, finishSession, listHabits, runningSession, sessionsForHabit, startSession } from './db'
 
 let database: HabbyDatabase
 
@@ -48,6 +48,26 @@ describe('Session storage', () => {
     const second = await startSession(database, habitId, new Date(2026, 11, 20, 10, 5))
     expect(second).toBe(first)
     expect(await sessionsForHabit(database, habitId)).toHaveLength(1)
+  })
+
+  it("starting another Habit finishes the running Session, keeping its time", async () => {
+    database = new HabbyDatabase('test-one-at-a-time')
+    const a = await addHabit(database, read, new Date(2026, 11, 20, 9))
+    const b = await addHabit(database, { ...read, name: 'Write' }, new Date(2026, 11, 20, 9))
+    await startSession(database, a, new Date(2026, 11, 20, 10))
+    await startSession(database, b, new Date(2026, 11, 20, 10, 30))
+
+    expect((await sessionsForHabit(database, a))[0]).toMatchObject({ start: new Date(2026, 11, 20, 10), end: new Date(2026, 11, 20, 10, 30) })
+    expect((await sessionsForHabit(database, b))[0]).toMatchObject({ start: new Date(2026, 11, 20, 10, 30), end: null })
+    expect(await runningSession(database)).toMatchObject({ habitId: b })
+  })
+
+  it('has no running Session when everything is finished', async () => {
+    database = new HabbyDatabase('test-none-running')
+    const a = await addHabit(database, read, new Date(2026, 11, 20, 9))
+    const id = await startSession(database, a, new Date(2026, 11, 20, 10))
+    await finishSession(database, id, new Date(2026, 11, 20, 10, 5))
+    expect(await runningSession(database)).toBeUndefined()
   })
 
   it('finishing twice keeps the first end time', async () => {
