@@ -1,11 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { formatMinutes, HABIT_COLOURS, type Habit } from '../core/habit'
-import { db, listHabits } from '../db/db'
+import { ProgressBar } from '../components/ProgressBar'
+import { GOLD, HABIT_COLOURS, type Habit } from '../core/habit'
+import { formatStatus, progress } from '../core/progress'
+import { allSessions, db, listHabits, type Session } from '../db/db'
+import { useNow } from '../hooks/useNow'
 
 export function MainScreen() {
   const habits = useLiveQuery(() => listHabits(db), [])
+  const sessions = useLiveQuery(() => allSessions(db), [])
+  const now = useNow(sessions?.some((s) => s.end === null) ?? false)
 
   return (
     <div className="screen">
@@ -16,7 +20,7 @@ export function MainScreen() {
         </Link>
       </header>
 
-      {habits === undefined ? null : habits.length === 0 ? (
+      {habits === undefined || sessions === undefined ? null : habits.length === 0 ? (
         <div className="empty-state">
           <p className="empty-title">No Habits yet</p>
           <p>Create your first Habit: pick something you want to spend time on, and how much.</p>
@@ -27,7 +31,7 @@ export function MainScreen() {
       ) : (
         <ul className="habit-list">
           {habits.map((habit) => (
-            <HabitRow key={habit.id} habit={habit} />
+            <HabitRow key={habit.id} habit={habit} sessions={sessions.filter((s) => s.habitId === habit.id)} now={now} />
           ))}
         </ul>
       )}
@@ -35,27 +39,23 @@ export function MainScreen() {
   )
 }
 
-function HabitRow({ habit }: { habit: Habit }) {
-  const colour = HABIT_COLOURS[habit.colour]
-  // No Sessions exist yet (issue #2), so Progress is always zero.
-  const progressFraction = 0
+function HabitRow({ habit, sessions, now }: { habit: Habit; sessions: Session[]; now: Date }) {
+  const p = progress({ targetMinutes: habit.targetMinutes, frequency: habit.frequency, sessions, now })
+  const isRunning = sessions.some((s) => s.end === null)
   return (
-    <li className="habit-row">
-      <div className="habit-row-top">
-        <span className="habit-name">{habit.name}</span>
-        <span className="habit-left">{formatMinutes(habit.targetMinutes)} to go</span>
-      </div>
-      <div
-        className="progress"
-        style={{ '--habit-colour': colour } as CSSProperties}
-        role="progressbar"
-        aria-label={`${habit.name} Progress`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progressFraction * 100)}
-      >
-        <div className="progress-fill" style={{ width: `${progressFraction * 100}%` }} />
-      </div>
+    <li>
+      <Link to={`/habit/${habit.id}`} className="habit-row">
+        <div className="habit-row-top">
+          <span className="habit-name">
+            {isRunning && <span className="running-dot" aria-label="Running" />}
+            {habit.name}
+          </span>
+          <span className="habit-left" style={p.completed ? { color: GOLD } : undefined}>
+            {formatStatus(p)}
+          </span>
+        </div>
+        <ProgressBar progress={p} colour={HABIT_COLOURS[habit.colour]} label={`${habit.name} Progress`} />
+      </Link>
     </li>
   )
 }
