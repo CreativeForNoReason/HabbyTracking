@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HabbyDatabase, addHabit, addSession, deleteSession, finishSession, getSession, listHabits, runningSession, sessionsForHabit, startSession, updateSession } from './db'
+import { HabbyDatabase, addHabit, addSession, archiveHabit, deleteHabit, deleteSession, finishSession, getHabit, getSession, listArchivedHabits, listHabits, restoreHabit, runningSession, sessionsForHabit, startSession, updateSession } from './db'
 
 let database: HabbyDatabase
 
@@ -131,5 +131,69 @@ describe('Fixing time by hand', () => {
     await expect(addSession(database, habitId, at(10), at(9))).rejects.toThrow()
     const id = await addSession(database, habitId, at(9), at(9, 30))
     await expect(updateSession(database, id, at(10), at(9))).rejects.toThrow()
+  })
+})
+
+describe('Archive and Delete', () => {
+  const at = (h: number, min = 0) => new Date(2026, 11, 20, h, min)
+  const run = { name: 'Run', targetMinutes: 60, frequency: 'weekly' as const, colour: 'green' as const }
+
+  it('archives a Habit: it leaves the main list, keeping its Sessions', async () => {
+    database = new HabbyDatabase('test-archive')
+    const readId = await addHabit(database, read, at(8))
+    const runId = await addHabit(database, run, at(9))
+    await addSession(database, readId, at(10), at(10, 30))
+    await archiveHabit(database, readId, at(12))
+
+    expect((await listHabits(database)).map((h) => h.id)).toEqual([runId])
+    expect((await listArchivedHabits(database)).map((h) => h.id)).toEqual([readId])
+    expect(await getHabit(database, readId)).toMatchObject({ archivedAt: at(12) })
+    expect(await sessionsForHabit(database, readId)).toHaveLength(1)
+  })
+
+  it('restores an archived Habit to the main list, in its original place, with its history', async () => {
+    database = new HabbyDatabase('test-restore')
+    const readId = await addHabit(database, read, at(8))
+    const runId = await addHabit(database, run, at(9))
+    await addSession(database, readId, at(10), at(10, 30))
+    await archiveHabit(database, readId, at(12))
+    await restoreHabit(database, readId)
+
+    expect((await listHabits(database)).map((h) => h.id)).toEqual([readId, runId])
+    expect(await listArchivedHabits(database)).toEqual([])
+    expect(await sessionsForHabit(database, readId)).toHaveLength(1)
+  })
+
+  it('finishes the running Session, keeping its time, before archiving', async () => {
+    database = new HabbyDatabase('test-archive-running')
+    const readId = await addHabit(database, read, at(8))
+    const sessionId = await startSession(database, readId, at(10))
+    await archiveHabit(database, readId, at(10, 20))
+    expect(await getSession(database, sessionId)).toMatchObject({ start: at(10), end: at(10, 20) })
+    expect(await runningSession(database)).toBeUndefined()
+  })
+
+  it("leaves another Habit's running Session alone when archiving", async () => {
+    database = new HabbyDatabase('test-archive-other-running')
+    const readId = await addHabit(database, read, at(8))
+    const runId = await addHabit(database, run, at(9))
+    const sessionId = await startSession(database, runId, at(10))
+    await archiveHabit(database, readId, at(10, 20))
+    expect((await runningSession(database))?.id).toBe(sessionId)
+  })
+
+  it('deletes a Habit and all its Sessions for good, running or not', async () => {
+    database = new HabbyDatabase('test-delete')
+    const readId = await addHabit(database, read, at(8))
+    const runId = await addHabit(database, run, at(9))
+    await addSession(database, readId, at(9), at(9, 30))
+    await startSession(database, readId, at(10))
+    const kept = await addSession(database, runId, at(11), at(11, 30))
+    await deleteHabit(database, readId)
+
+    expect(await getHabit(database, readId)).toBeUndefined()
+    expect(await sessionsForHabit(database, readId)).toEqual([])
+    expect(await runningSession(database)).toBeUndefined()
+    expect((await sessionsForHabit(database, runId)).map((s) => s.id)).toEqual([kept])
   })
 })

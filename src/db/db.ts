@@ -31,8 +31,36 @@ export async function addHabit(database: HabbyDatabase, habit: NewHabit, now: Da
   return database.habits.add({ ...habit, createdAt: now } as Habit)
 }
 
+/** The Habits on the main list (not Archived), oldest first. */
 export async function listHabits(database: HabbyDatabase): Promise<Habit[]> {
-  return database.habits.orderBy('createdAt').toArray()
+  return database.habits.orderBy('createdAt').filter((h) => !h.archivedAt).toArray()
+}
+
+/** Archived Habits, most recently Archived first. */
+export async function listArchivedHabits(database: HabbyDatabase): Promise<Habit[]> {
+  const archived = await database.habits.filter((h) => !!h.archivedAt).toArray()
+  return archived.sort((a, b) => b.archivedAt!.getTime() - a.archivedAt!.getTime())
+}
+
+/** Hides a Habit from the main list, keeping all its history. A Session running on it is finished first. */
+export async function archiveHabit(database: HabbyDatabase, id: number, now: Date): Promise<void> {
+  await database.transaction('rw', database.habits, database.sessions, async () => {
+    await database.sessions.where('habitId').equals(id).and((s) => s.end === null).modify({ end: now })
+    await database.habits.update(id, { archivedAt: now })
+  })
+}
+
+/** Puts an Archived Habit back on the main list. */
+export async function restoreHabit(database: HabbyDatabase, id: number): Promise<void> {
+  await database.habits.update(id, { archivedAt: null })
+}
+
+/** Removes a Habit and all its Sessions for good, including one still running. */
+export async function deleteHabit(database: HabbyDatabase, id: number): Promise<void> {
+  await database.transaction('rw', database.habits, database.sessions, async () => {
+    await database.sessions.where('habitId').equals(id).delete()
+    await database.habits.delete(id)
+  })
 }
 
 export async function getHabit(database: HabbyDatabase, id: number): Promise<Habit | undefined> {

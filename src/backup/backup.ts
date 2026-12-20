@@ -98,7 +98,8 @@ function isHabit(value: unknown): value is Habit {
     (FREQUENCIES as readonly unknown[]).includes(value.frequency) &&
     typeof value.colour === 'string' &&
     Object.hasOwn(HABIT_COLOURS, value.colour) &&
-    isValidDate(value.createdAt)
+    isValidDate(value.createdAt) &&
+    (value.archivedAt === undefined || value.archivedAt === null || isValidDate(value.archivedAt))
   )
 }
 

@@ -4,12 +4,13 @@ import { ProgressBar } from '../components/ProgressBar'
 import { GOLD, HABIT_COLOURS, type Habit } from '../core/habit'
 import { formatStatus, progress } from '../core/progress'
 import { streaks } from '../core/streak'
-import { allSessions, db, listHabits, type Session } from '../db/db'
+import { allSessions, db, listArchivedHabits, listHabits, type Session } from '../db/db'
 import { useNow } from '../hooks/useNow'
 
 export function MainScreen() {
   const habits = useLiveQuery(() => listHabits(db), [])
   const sessions = useLiveQuery(() => allSessions(db), [])
+  const archivedCount = useLiveQuery(async () => (await listArchivedHabits(db)).length, [], 0)
   const now = useNow(sessions?.some((s) => s.end === null) ?? false)
 
   return (
@@ -43,6 +44,12 @@ export function MainScreen() {
             <HabitRow key={habit.id} habit={habit} sessions={sessions.filter((s) => s.habitId === habit.id)} now={now} />
           ))}
         </ul>
+      )}
+
+      {archivedCount > 0 && (
+        <Link to="/archived" className="text-button archived-link-main">
+          Archived ({archivedCount})
+        </Link>
       )}
     </div>
   )

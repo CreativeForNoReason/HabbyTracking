@@ -27,6 +27,8 @@ export interface NewHabit {
 export interface Habit extends NewHabit {
   id: number
   createdAt: Date
+  /** When the Habit was Archived; null or missing while it is on the main list. */
+  archivedAt?: Date | null
 }
 
 export interface HabitDraft {

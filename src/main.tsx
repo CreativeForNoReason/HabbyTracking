@@ -7,6 +7,7 @@ import { requestPersistentStorage } from './db/db'
 import { MainScreen } from './screens/MainScreen'
 import { HabitScreen } from './screens/HabitScreen'
 import { NewHabitScreen } from './screens/NewHabitScreen'
+import { ArchivedScreen } from './screens/ArchivedScreen'
 import { SessionScreen } from './screens/SessionScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 
@@ -20,6 +21,7 @@ const router = createHashRouter([
       { path: '/habit/:habitId', element: <HabitScreen /> },
       { path: '/habit/:habitId/session/:sessionId', element: <SessionScreen /> },
       { path: '/settings', element: <SettingsScreen /> },
+      { path: '/archived', element: <ArchivedScreen /> },
     ],
   },
 ])

@@ -56,3 +56,20 @@ describe('Backup file', () => {
     expect(parseBackup(serializeBackup(twoRunning, { schemaVersion: 2, exportedAt }), 2)).toMatchObject({ ok: false })
   })
 })
+
+describe('Archived Habits in a backup', () => {
+  it('keep their archive date through Export and Import', async () => {
+    const { parseBackup, serializeBackup } = await import('./backup')
+    const habit = { id: 1, name: 'Read', targetMinutes: 30, frequency: 'daily' as const, colour: 'blue' as const, createdAt: new Date(2026, 11, 1), archivedAt: new Date(2026, 11, 20, 12) }
+    const text = serializeBackup({ habits: [habit], sessions: [] }, { schemaVersion: 2, exportedAt: new Date(2026, 11, 20, 13) })
+    const parsed = parseBackup(text, 2)
+    expect(parsed.ok && parsed.data.habits[0].archivedAt).toEqual(new Date(2026, 11, 20, 12))
+  })
+
+  it('rejects a damaged archive date', async () => {
+    const { parseBackup, serializeBackup } = await import('./backup')
+    const habit = { id: 1, name: 'Read', targetMinutes: 30, frequency: 'daily' as const, colour: 'blue' as const, createdAt: new Date(2026, 11, 1), archivedAt: 'yesterday' as unknown as Date }
+    const text = serializeBackup({ habits: [habit], sessions: [] }, { schemaVersion: 2, exportedAt: new Date(2026, 11, 20, 13) })
+    expect(parseBackup(text, 2).ok).toBe(false)
+  })
+})

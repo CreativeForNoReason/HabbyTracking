@@ -1,19 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ProgressBar } from '../components/ProgressBar'
 import { SessionList } from '../components/SessionList'
 import { isScaledFirstPeriod } from '../core/firstPeriod'
 import { formatMinutes, GOLD, HABIT_COLOURS } from '../core/habit'
 import { formatClock, formatStatus, progress, sessionDurationMs } from '../core/progress'
 import { formatStreakLength, streaks } from '../core/streak'
-import { db, finishSession, getHabit, sessionsForHabit, startSession } from '../db/db'
+import { archiveHabit, db, deleteHabit, finishSession, getHabit, restoreHabit, sessionsForHabit, startSession } from '../db/db'
 import { useNow } from '../hooks/useNow'
 
 const PER_PERIOD = { daily: 'today', weekly: 'this week', monthly: 'this month' } as const
 
 export function HabitScreen() {
   const habitId = Number(useParams().habitId)
+  const navigate = useNavigate()
   const habit = useLiveQuery(() => getHabit(db, habitId), [habitId], null)
   const sessions = useLiveQuery(() => sessionsForHabit(db, habitId), [habitId])
   const running = sessions?.find((s) => s.end === null)
@@ -39,6 +40,8 @@ export function HabitScreen() {
   }
 
   const colour = HABIT_COLOURS[habit.colour]
+  const archived = !!habit.archivedAt
+  const backTo = archived ? '/archived' : '/'
 
   async function toggle() {
     if (busy) return
@@ -51,11 +54,37 @@ export function HabitScreen() {
     }
   }
 
+  async function act(action: () => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    try {
+      await action()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const archive = () =>
+    act(async () => {
+      await archiveHabit(db, habitId, new Date())
+      navigate('/', { replace: true })
+    })
+
+  const restore = () => act(() => restoreHabit(db, habitId))
+
+  const remove = () =>
+    act(async () => {
+      const count = sessions.length === 1 ? 'its 1 Session' : `all its ${sessions.length} Sessions`
+      if (!window.confirm(`Delete “${habit.name}” and ${count} for good? This can’t be undone.`)) return
+      await deleteHabit(db, habitId)
+      navigate(backTo, { replace: true })
+    })
+
   return (
     <div className="screen habit-screen">
       <header className="top-bar">
-        <Link to="/" className="text-button">
-          ‹ Habits
+        <Link to={backTo} className="text-button">
+          ‹ {archived ? 'Archived' : 'Habits'}
         </Link>
         <h1>{habit.name}</h1>
         <span className="top-bar-spacer" />
@@ -95,18 +124,38 @@ export function HabitScreen() {
           </dl>
         )}
 
-        <button
-          type="button"
-          className={running ? 'start-finish finish' : 'start-finish'}
-          style={running ? undefined : { background: colour }}
-          onClick={toggle}
-          disabled={busy}
-        >
-          {running ? 'Finish' : 'Start'}
-        </button>
+        {archived ? (
+          <div className="archived-note">
+            <p className="muted">This Habit is Archived: it is hidden from the main list, with all its history kept.</p>
+            <button type="button" className="start-finish" style={{ background: colour }} onClick={restore} disabled={busy}>
+              Restore
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={running ? 'start-finish finish' : 'start-finish'}
+            style={running ? undefined : { background: colour }}
+            onClick={toggle}
+            disabled={busy}
+          >
+            {running ? 'Finish' : 'Start'}
+          </button>
+        )}
       </div>
 
       <SessionList habitId={habitId} sessions={sessions} now={now} />
+
+      <div className="habit-actions">
+        {!archived && (
+          <button type="button" className="secondary-button" onClick={archive} disabled={busy}>
+            Archive Habit
+          </button>
+        )}
+        <button type="button" className="danger-button" onClick={remove} disabled={busy}>
+          Delete Habit
+        </button>
+      </div>
 
       {celebrating && (
         <div className="celebration" role="status">
